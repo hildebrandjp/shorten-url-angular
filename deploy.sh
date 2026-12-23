@@ -2,9 +2,9 @@
 # Run from the production directory. Only the Compose manifest changes on release.
 set -eu
 umask 077
-repository=${1:?Expected GHCR image repository}
+repository=${1:?Expected Forgejo image repository}
 revision=${2:?Expected commit SHA}
-printf '%s\n' "$repository" | grep -Eq '^ghcr\.io/[a-z0-9_-]+/shorten-url-angular$'
+printf '%s\n' "$repository" | grep -Eq '^git\.hildebrandligtas\.com/yasexxx/shorten-url-app$'
 printf '%s\n' "$revision" | grep -Eq '^[a-f0-9]{40}$'
 test -s .env || { echo 'Provision .env before the first deployment.' >&2; exit 1; }
 

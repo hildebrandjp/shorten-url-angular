@@ -248,10 +248,10 @@ Check `docker stats --no-stream` under real traffic before adjusting memory limi
 ## Forgejo production deployment
 
 `.forgejo/workflows/deploy.yml` runs Spring tests against disposable MySQL
-and builds both production images on pull requests. Pushes to `main` and
-manual runs on `main` publish both images to GHCR with the same full
-`sha-<commit>` tag and deploy over SSH. Manual runs on other branches only
-verify the build. No application secrets are needed on the runner.
+and builds both production images. By default it only verifies the build.
+Set the repository Actions variable `PUBLISH_IMAGES=true` to publish on pushes
+and manual runs on `main`. Both images use the full `sha-<commit>` tag.
+Set `DEPLOY_ENABLED=true` as well to deploy over SSH after publishing.
 
 ### Forgejo setup
 
@@ -260,20 +260,19 @@ same architecture as the VPS. The workflow installs Buildx and Compose.
 Use an isolated runner for untrusted pull requests. Docker access gives jobs
 control of the runner's Docker host. Protect `main` and review workflow changes.
 
-Configure these repository Actions secrets before the first push to `main`.
+Configure these repository Actions secrets before enabling the corresponding steps.
 
 | Secret | Value |
 | --- | --- |
-| `GHCR_USER` | GitHub account with package publishing rights |
-| `GHCR_TOKEN` | GHCR token with package read and write permissions |
+| `REGISTRY_TOKEN` | Forgejo token for yasexxx with write:package permission |
 | `VPS_HOST` | SSH hostname, using port 22 |
 | `VPS_USER` | Deployment user with Docker access and write access to the deployment directory |
 | `VPS_SSH_KEY` | Private key for the deployment user |
 | `VPS_FINGERPRINT` | Verified SHA256 fingerprint of the server SSH host key, including the `SHA256:` prefix |
 
-The optional Actions variable `GHCR_OWNER` selects the lowercase registry
-namespace. It defaults to `hildebrandjp`, matching the Git remote owner.
-The packages are `shorten-url-angular` and `shorten-url-angular-api`.
+Images are published under `git.hildebrandligtas.com/yasexxx` as
+`shorten-url-app` and `shorten-url-app-api`. Check account visibility before
+publishing. A public account can expose images from private repositories.
 Obtain the fingerprint from the trusted VPS console using
 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256` if SSH presents
 the Ed25519 host key.
@@ -285,7 +284,7 @@ the Ed25519 host key.
 2. Follow [Production configuration](#production-configuration) to provision `.env` there. Use a unique
    loopback port if 8080 is occupied. CI sets both image references in the
    deployed manifest and leaves `.env` untouched.
-3. For private packages, run `docker login ghcr.io` as the deployment user
+3. For private packages, run `docker login git.hildebrandligtas.com` as the deployment user
    with a separate read-only package token. The publisher token stays in CI.
 4. Run the workflow on `main`. Check `docker compose ps` from the deployment
    directory, then test sign-in and a public short link through HTTPS.
