@@ -1,7 +1,6 @@
 name: Verify, publish and deploy
 
 on:
-  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
@@ -20,14 +19,14 @@ jobs:
     runs-on: docker-node
     timeout-minutes: 35
     container:
-      image: ghcr.io/yasexxx/node20-docker-cli:1.0.1
+      image: ghcr.io/yasexxx/node20-docker-cli@sha256:b303ecee7d830fe3a557ce8ddad70bd6065c387459cb5609bbe4a15708c24a88
       options: --user root
     steps:
-      - uses: actions/checkout@v4
+      - uses: https://github.com/actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/setup-compose-action@v1
+      - uses: https://github.com/docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: https://github.com/docker/setup-compose-action@2fe291b7677a45ee1269ec56a42604c143505e7e # v1
         with:
           version: v2.39.4
       - name: Test Spring Boot with isolated MySQL
@@ -47,7 +46,7 @@ jobs:
           docker buildx build --output=type=cacheonly backend
       - name: Log in to Forgejo
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.PUBLISH_IMAGES == 'true'
-        uses: docker/login-action@v3
+        uses: https://github.com/docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: git.hildebrandligtas.com
           username: yasexxx
@@ -71,7 +70,7 @@ jobs:
     runs-on: docker-node
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: https://github.com/actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: Require pinned server identity
@@ -79,7 +78,7 @@ jobs:
           FINGERPRINT: ${{ secrets.VPS_FINGERPRINT }}
         run: test -n "$FINGERPRINT"
       - name: Stage release on VPS
-        uses: https://github.com/appleboy/scp-action@v0.1.7
+        uses: https://github.com/appleboy/scp-action@917f8b81dfc1ccd331fef9e2d61bdc6c8be94634 # v0.1.7
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
@@ -88,7 +87,7 @@ jobs:
           source: compose.yaml,deploy.sh
           target: ${{ env.DEPLOY_DIR }}/incoming/${{ github.sha }}
       - name: Deploy and verify health
-        uses: https://github.com/appleboy/ssh-action@v1
+        uses: https://github.com/appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1
         env:
           RELEASE_SHA: ${{ github.sha }}
           RELEASE_ROOT: ${{ env.IMAGE_ROOT }}

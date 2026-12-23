@@ -257,7 +257,7 @@ Set `DEPLOY_ENABLED=true` as well to deploy over SSH after publishing.
 
 Enable Actions and use a `docker-node` runner with Docker access and the
 same architecture as the VPS. The workflow installs Buildx and Compose.
-Use an isolated runner for untrusted pull requests. Docker access gives jobs
+Automatic pull request runs are disabled on the VPS runner. Docker access gives jobs
 control of the runner's Docker host. Protect `main` and review workflow changes.
 
 Configure these repository Actions secrets before enabling the corresponding steps.
