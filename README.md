@@ -270,8 +270,8 @@ Configure these repository Actions secrets before enabling the corresponding ste
 | `VPS_SSH_KEY` | Private key for the deployment user |
 | `VPS_FINGERPRINT` | Verified SHA256 fingerprint of the server SSH host key, including the `SHA256:` prefix |
 
-Images are published under `git.hildebrandligtas.com/halsangz` as
-`shorten-url-app` and `shorten-url-app-api`. Keep the Halsangz organization private when
+Images are published under `git.hildebrandligtas.com/hildebrandapp` as
+`shorten-url-app` and `shorten-url-app-api`. Keep the HildebrandApp organization private when
 publishing. Package access follows the organization visibility.
 Obtain the fingerprint from the trusted VPS console using
 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256` if SSH presents

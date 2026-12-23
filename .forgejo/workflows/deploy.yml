@@ -12,7 +12,7 @@ concurrency:
 
 env:
   DEPLOY_DIR: /docker/shorten-url-angular
-  IMAGE_ROOT: git.hildebrandligtas.com/halsangz/shorten-url-app
+  IMAGE_ROOT: git.hildebrandligtas.com/hildebrandapp/shorten-url-app
 
 jobs:
   verify:
