@@ -1,0 +1,20 @@
+spring:
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:mysql}:3306/${MYSQL_DATABASE:shortener}?sslMode=REQUIRED
+    username: ${MYSQL_USER:shortener}
+    password: ${MYSQL_PASSWORD}
+    hikari:
+      maximum-pool-size: 4
+      minimum-idle: 1
+server:
+  tomcat:
+    threads:
+      max: 16
+      min-spare: 2
+app:
+  public-url: ${PUBLIC_URL}
+  auth:
+    username: ${OPERATOR_USERNAME}
+    password-hash: ${OPERATOR_PASSWORD_HASH}
+    secure: ${COOKIE_SECURE:true}
+    lifetime: ${SESSION_LIFETIME:8h}

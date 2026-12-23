@@ -32,10 +32,6 @@ import { LinkEffect } from './store/link.effect';
     EffectsModule.forRoot([LinkEffect]),
     StoreDevtoolsModule.instrument({ maxAge: 25, logOnly: environment.production }),
   ],
-  providers: [
-    { provide: 'BASE_URL', useFactory: () => environment.baseUrl, },
-    { provide: 'API_URL', useFactory: () => environment.apiUrl, },
-  ],
   bootstrap: [AppComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })

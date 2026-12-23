@@ -1,27 +1,326 @@
-# Shortening URL Service
+<div align="center">
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 14.2.3.
+# Shorten URL
 
-## Development server
+**A self-hosted URL shortener for sharing links on your own domain.**
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+[Quick start](#quick-start) · [Development](#development) · [Testing](#testing) · [API](#api) · [Configuration](#configuration) · [Deployment](#deployment)
 
-## Code scaffolding
+</div>
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+## How it works
 
-## Build
+A single operator signs in, pastes a long URL and copies a short link such as
+`https://sho.rt/4q1dgmcnaUlU`. Anyone with the link can open it without an
+account. This lets a team publish links from a domain it controls while
+keeping link creation private.
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+- **Create** — Spring Boot validates the HTTP or HTTPS destination, generates a random case-sensitive code and stores the mapping in MySQL.
+- **Share** — Angular displays the original URL and a copy button for the short URL. The public address comes from `PUBLIC_URL`.
+- **Open** — Angular loads the code, looks up the destination through the public API and navigates there. Visitors need JavaScript enabled. Anyone with the code can read the destination, so avoid links containing private credentials.
 
-## Running unit tests
+## Quick start
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+You'll need Git, Docker with Buildx and Compose v2 supporting `--wait`,
+OpenSSL and a Bash shell. Docker supplies Node.js, Java and MySQL.
 
-## Running end-to-end tests
+### 1. Clone the repository
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
+```bash
+git clone https://github.com/hildebrandjp/shorten-url-angular.git
+cd shorten-url-angular
+```
 
-## Further help
+### 2. Create local credentials
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+Run this once from the repository root. It creates a private `.env` file,
+generates separate MySQL passwords and prints the operator password once.
+Save it for sign-in. The script refuses to overwrite an existing `.env`.
+
+```bash
+(
+  set -eu
+  umask 077
+  set -C
+  password=$(openssl rand -hex 16)
+  entry=$(printf '%s\n' "$password" | docker run --rm -i httpd:2.4-alpine htpasswd -niBC 12 operator)
+  db_password=$(openssl rand -hex 32)
+  root_password=$(openssl rand -hex 32)
+  cat > .env <<EOF
+PUBLIC_URL=http://127.0.0.1:8080
+COOKIE_SECURE=false
+OPERATOR_USERNAME=operator
+OPERATOR_PASSWORD_HASH='${entry#*:}'
+MYSQL_PASSWORD=$db_password
+MYSQL_ROOT_PASSWORD=$root_password
+EOF
+  printf 'Local login: operator / %s\n' "$password"
+)
+```
+
+### 3. Start the app
+
+```bash
+docker compose up -d --build --wait
+docker compose ps
+```
+
+Open [http://127.0.0.1:8080](http://127.0.0.1:8080) and sign in as
+`operator` with the generated password. Try shortening `https://example.org/`,
+then open the copied link in a private window. You should reach Example
+Domain without signing in again.
+
+| Task | Command |
+| --- | --- |
+| Follow server logs | `docker compose logs -f api mysql` |
+| Stop services and keep links | `docker compose down` |
+| Start again with existing credentials | `docker compose up -d --wait` |
+| Rebuild after code changes | `docker compose up -d --build --wait` |
+
+> **Data safety** — The `mysql-data` volume survives `docker compose down`.
+> Adding `--volumes` deletes the stored links. Keep your `.env` with the volume.
+
+## Development
+
+Run commands from the repository root unless indicated otherwise.
+
+### Angular with live reload
+
+Use Node.js 22 and Yarn Classic 1.22 to match the frontend image. The Docker
+build uses `yarn.lock`. Keep Compose running for the API and database.
+
+```bash
+yarn install --frozen-lockfile
+PUBLIC_URL=http://127.0.0.1:4200 docker compose up -d --wait
+yarn start --host 127.0.0.1
+```
+
+Open [http://127.0.0.1:4200](http://127.0.0.1:4200).
+[The development proxy](proxy.conf.json) forwards `/api` to Nginx on port
+8080, keeping the browser requests on one origin. The temporary `PUBLIC_URL`
+makes new links point to the live development server. Stop it with Ctrl+C
+and run `docker compose up -d --wait` to return to the origin in `.env`.
+
+### Spring Boot and MySQL
+
+Edit the Java code in [backend/src/main/java/com/shortener](backend/src/main/java/com/shortener).
+Rebuild just the API to try a change against the local database.
+
+```bash
+docker compose up -d --build --wait api
+docker compose logs -f api
+```
+
+Flyway applies migrations when the API starts. Add a new versioned SQL file
+under [db/migration](backend/src/main/resources/db/migration) for each schema
+change. Leave previously applied migrations intact. Restarting the API signs
+out all users, so sign in again after a rebuild.
+
+### Repository layout
+
+| Path | Responsibility |
+| --- | --- |
+| [src/app](src/app) | Angular 14 pages, NgRx state and HTTP services |
+| [identity](backend/src/main/java/com/shortener/identity) | Spring Security filter chain, login and JWT session lifecycle |
+| [links](backend/src/main/java/com/shortener/links) | URL validation, code generation and JDBC persistence |
+| [shared](backend/src/main/java/com/shortener/shared) | API route constants shared by the backend modules |
+| [docker/nginx.conf](docker/nginx.conf) | Angular routes, static assets and same-origin API proxy |
+| [compose.yaml](compose.yaml) | Web, API and MySQL services, health checks and storage |
+| [.forgejo/workflows/deploy.yml](.forgejo/workflows/deploy.yml) | Build, verification, image publishing and production rollout |
+
+The Java 21 backend is a modular monolith. Both feature packages run in one
+Spring Boot process. Package-private classes keep each module's implementation
+local. The link service accepts a code generation strategy, so tests can
+simulate collisions without relying on random values.
+
+## Testing
+
+Run the Spring integration suite against a disposable MySQL 8.4 instance.
+This uses a separate Compose project and leaves your development data alone.
+
+```bash
+(
+  set -eu
+  MYSQL_PASSWORD=$(openssl rand -hex 32)
+  export MYSQL_PASSWORD
+  export COMPOSE_FILE=backend/compose.test.yaml
+  trap 'docker compose down' EXIT
+  docker compose up --build --exit-code-from tests
+)
+```
+
+| Check | Command | Local tools |
+| --- | --- | --- |
+| Backend unit tests | `mvn -f backend/pom.xml verify` | JDK 21 and Maven 3.9 |
+| Frontend unit tests | `yarn test --watch=false --browsers=ChromeHeadless` | Yarn dependencies and Chrome |
+| Production Angular build | `yarn build --configuration production` | Yarn dependencies |
+| Both production images | `docker compose build` | Docker and configured `.env` |
+
+## API
+
+All endpoints below use the prefix `/api/version1`. Keep cookies between
+requests. Send the value of the `XSRF-TOKEN` cookie as `X-XSRF-TOKEN` on
+every POST. Angular handles this for same-origin relative requests.
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| GET | `/auth/csrf` | Issue the CSRF cookie |
+| POST | `/auth/login` | Accept JSON `username` and `password` and issue the session cookie |
+| GET | `/auth/session` | Return the signed-in username |
+| POST | `/auth/logout` | Revoke and clear the session cookie |
+| POST | `/shorten` | Create a link from JSON `url` while signed in |
+| GET | `/shorten?code=...` | Look up a link publicly |
+
+For example, replace the code below with one you created locally.
+
+```bash
+curl -fsS 'http://127.0.0.1:8080/api/version1/shorten?code=4q1dgmcnaUlU'
+```
+
+A successful lookup returns the same link shape as creation.
+
+```json
+{
+  "data": {
+    "urlId": 1,
+    "urlCode": "4q1dgmcnaUlU",
+    "longUrl": "https://example.org/",
+    "shortUrl": "http://127.0.0.1:8080/4q1dgmcnaUlU",
+    "active": true
+  },
+  "success": true
+}
+```
+
+## Configuration
+
+[compose.env.example](compose.env.example) lists every deployment setting.
+Compose reads `.env` from the project directory. Keep it out of version control.
+
+| Variable | Default or required value | Purpose |
+| --- | --- | --- |
+| `PUBLIC_URL` | Required | Browser-facing origin, without a path |
+| `OPERATOR_USERNAME` | `operator` | Account allowed to create links |
+| `OPERATOR_PASSWORD_HASH` | Required | Single-quoted bcrypt hash |
+| `COOKIE_SECURE` | `true` | Set to `false` only for local HTTP |
+| `SESSION_LIFETIME` | `8h` | Maximum session duration |
+| `MYSQL_DATABASE`, `MYSQL_USER` | `shortener` for both | Database and application account |
+| `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD` | Required, distinct | Application and administrator passwords |
+| `SHORTEN_BIND`, `SHORTEN_PORT` | `127.0.0.1`, `8080` | Host listener for Nginx |
+| `SHORTEN_MEMORY`, `SHORTEN_API_MEMORY`, `MYSQL_MEMORY` | `32m`, `256m`, `512m` | Runtime limits for web, API and database |
+| `SHORTEN_IMAGE`, `SHORTEN_API_IMAGE` | `shorten-url-angular:local`, `shorten-api:local` | Web and API image references for local Compose |
+
+Spring Security issues a signed JWT in an HttpOnly, SameSite=Strict session
+cookie. Logout revokes the current session. The signing key and active session
+IDs live in memory, so run one API replica.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Sign-in works but the next request returns 401 | For local HTTP, confirm `COOKIE_SECURE=false`. Use the same hostname throughout and sign in again after API restarts. |
+| A POST returns 403 | Refresh the page to obtain a CSRF cookie. API clients must resend the cookie and its matching header. |
+| Links point to the wrong host | Update `PUBLIC_URL`, then run `docker compose up -d --wait`. |
+| Port 8080 is occupied | Change `SHORTEN_PORT` and the port in `PUBLIC_URL`. Update [proxy.conf.json](proxy.conf.json) if using live reload. |
+| MySQL rejects credentials after an edit | MySQL provisions users only on first initialization. Restore the original credentials or rotate them in MySQL and update `.env` together. |
+
+## Deployment
+
+### Production configuration
+
+Prepare a **separate production `.env`** from [compose.env.example](compose.env.example).
+Restrict it with `chmod 600 .env`.
+
+1. Set `PUBLIC_URL` to your HTTPS origin, for example `https://sho.rt`. Keep
+   `COOKIE_SECURE=true`. Proxy the entire origin to `127.0.0.1:8080`, preserving
+   paths and cookies. Nginx routes `/api/` to Spring internally.
+2. Choose an operator password of at most 72 UTF-8 bytes. Run
+   `docker run --rm -it httpd:2.4-alpine htpasswd -nBC 12 operator`.
+   Paste only the hash after the colon into `OPERATOR_PASSWORD_HASH`, keeping
+   the single quotes to preserve dollar signs.
+3. Run `openssl rand -hex 32` twice to generate separate application and root
+   passwords for MySQL. Keep the production credentials and backups private.
+
+For a manual deployment from source, run `docker compose up -d --build --wait`.
+On small hosts, use the Forgejo workflow below to build images on the runner.
+Check `docker stats --no-stream` under real traffic before adjusting memory limits.
+
+## Forgejo production deployment
+
+`.forgejo/workflows/deploy.yml` runs Spring tests against disposable MySQL
+and builds both production images on pull requests. Pushes to `main` and
+manual runs on `main` publish both images to GHCR with the same full
+`sha-<commit>` tag and deploy over SSH. Manual runs on other branches only
+verify the build. No application secrets are needed on the runner.
+
+### Forgejo setup
+
+Enable Actions and use a `docker-node` runner with Docker access and the
+same architecture as the VPS. The workflow installs Buildx and Compose.
+Use an isolated runner for untrusted pull requests. Docker access gives jobs
+control of the runner's Docker host. Protect `main` and review workflow changes.
+
+Configure these repository Actions secrets before the first push to `main`.
+
+| Secret | Value |
+| --- | --- |
+| `GHCR_USER` | GitHub account with package publishing rights |
+| `GHCR_TOKEN` | GHCR token with package read and write permissions |
+| `VPS_HOST` | SSH hostname, using port 22 |
+| `VPS_USER` | Deployment user with Docker access and write access to the deployment directory |
+| `VPS_SSH_KEY` | Private key for the deployment user |
+| `VPS_FINGERPRINT` | Verified SHA256 fingerprint of the server SSH host key, including the `SHA256:` prefix |
+
+The optional Actions variable `GHCR_OWNER` selects the lowercase registry
+namespace. It defaults to `hildebrandjp`, matching the Git remote owner.
+The packages are `shorten-url-angular` and `shorten-url-angular-api`.
+Obtain the fingerprint from the trusted VPS console using
+`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256` if SSH presents
+the Ed25519 host key.
+
+### Prepare the VPS once
+
+1. Install Docker with Compose v2 supporting `up --wait`, plus `flock` and
+   `tar`. Create `/docker/shorten-url-angular` owned by the deployment user.
+2. Follow [Production configuration](#production-configuration) to provision `.env` there. Use a unique
+   loopback port if 8080 is occupied. CI sets both image references in the
+   deployed manifest and leaves `.env` untouched.
+3. For private packages, run `docker login ghcr.io` as the deployment user
+   with a separate read-only package token. The publisher token stays in CI.
+4. Run the workflow on `main`. Check `docker compose ps` from the deployment
+   directory, then test sign-in and a public short link through HTTPS.
+
+### Rollback
+
+The workflow stages only `compose.yaml` and `deploy.sh` under
+`incoming/<commit>/`. The script serializes deployments with a server lock,
+checks both image references, pulls the release, and waits for service health.
+A failed pull leaves the running stack alone. On failed health checks the
+script attempts to restart the last healthy manifest using local images.
+The first deployment has no previous release to restore.
+
+After a successful update the prior manifest is `compose.previous.yaml`.
+For manual rollback, pause new deployments, then run these commands in the
+deployment directory.
+
+```sh
+docker compose -f compose.previous.yaml up -d --no-build --pull never --wait --wait-timeout 240 &&
+  cp compose.previous.yaml compose.yaml
+```
+
+Retain the previous images on the VPS. Rollback does not reverse Flyway
+migrations or restore MySQL data. Keep schema changes compatible with the
+previous API version and back up MySQL before schema changes.
+
+## Database backups
+
+Use one API replica. Flyway migrates MySQL 8.4 at startup. MySQL stores links
+in the `mysql-data` volume and has no published port. The API connects over TLS
+using the application account. Keep the volume across deployments. Removing
+it deletes all links. Back up the database regularly and test restores.
+
+```sh
+docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysqldump --single-transaction --no-tablespaces --set-gtid-purged=OFF -u "$MYSQL_USER" "$MYSQL_DATABASE"' > "$HOME/shortener.sql"
+```
+
+Store the dump outside the repository and restrict access to it.

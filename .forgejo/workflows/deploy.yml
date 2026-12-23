@@ -1,0 +1,107 @@
+name: Verify, publish and deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Serialize main builds as well as rollouts so a slower build cannot deploy last.
+concurrency:
+  group: shortener-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DEPLOY_DIR: /docker/shorten-url-angular
+  IMAGE_ROOT: ghcr.io/${{ vars.GHCR_OWNER || 'hildebrandjp' }}/shorten-url-angular
+
+jobs:
+  verify:
+    runs-on: docker-node
+    timeout-minutes: 35
+    container:
+      image: ghcr.io/yasexxx/node20-docker-cli:1.0.1
+      options: --user root
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-compose-action@v1
+        with:
+          version: v2.39.4
+      - name: Test Spring Boot with isolated MySQL
+        run: |
+          set -eu
+          MYSQL_PASSWORD="$(openssl rand -hex 32)"
+          COMPOSE_PROJECT_NAME="shortener-ci-$(openssl rand -hex 8)"
+          export MYSQL_PASSWORD COMPOSE_PROJECT_NAME
+          export COMPOSE_FILE=backend/compose.test.yaml
+          trap 'docker compose down --volumes --rmi local' EXIT
+          docker compose up --build --exit-code-from tests
+      - name: Build pull request images
+        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
+        run: |
+          set -eu
+          docker buildx build --output=type=cacheonly .
+          docker buildx build --output=type=cacheonly backend
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ secrets.GHCR_USER }}
+          password: ${{ secrets.GHCR_TOKEN }}
+      - name: Build and publish matching application images
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          set -eu
+          publish_image() {
+            image="$1"
+            docker buildx build --push --tag "$image:sha-$GITHUB_SHA" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --cache-from "type=registry,ref=$image:buildcache" \
+              --cache-to "type=registry,ref=$image:buildcache,mode=max,ignore-error=true" "$2"
+          }
+          publish_image "$IMAGE_ROOT" .
+          publish_image "$IMAGE_ROOT-api" backend
+
+  deploy:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: docker-node
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require pinned server identity
+        env:
+          FINGERPRINT: ${{ secrets.VPS_FINGERPRINT }}
+        run: test -n "$FINGERPRINT"
+      - name: Stage release on VPS
+        uses: https://github.com/appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          fingerprint: ${{ secrets.VPS_FINGERPRINT }}
+          source: compose.yaml,deploy.sh
+          target: ${{ env.DEPLOY_DIR }}/incoming/${{ github.sha }}
+      - name: Deploy and verify health
+        uses: https://github.com/appleboy/ssh-action@v1
+        env:
+          RELEASE_SHA: ${{ github.sha }}
+          RELEASE_ROOT: ${{ env.IMAGE_ROOT }}
+          RELEASE_DIR: ${{ env.DEPLOY_DIR }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          fingerprint: ${{ secrets.VPS_FINGERPRINT }}
+          command_timeout: 14m
+          envs: RELEASE_DIR,RELEASE_ROOT,RELEASE_SHA
+          script: |
+            set -eu
+            cd "$RELEASE_DIR"
+            sh "incoming/$RELEASE_SHA/deploy.sh" "$RELEASE_ROOT" "$RELEASE_SHA"

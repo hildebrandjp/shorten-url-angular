@@ -1,46 +1,42 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Injectable, Inject } from '@angular/core';
-import { BehaviorSubject, catchError, debounceTime, delay, Observable, of } from 'rxjs';
+import { HttpClient, HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { BehaviorSubject, catchError, Observable, of } from 'rxjs';
 import { Link } from '../interfaces/link';
 import { ResponseLink } from '../interfaces/response-link';
+import { API_ROOT, SessionService } from './session.service';
 
-@Injectable({
-  providedIn: 'root'
-})
+const SHORTEN = API_ROOT + '/shorten';
+
+@Injectable({ providedIn: 'root' })
 export class LinkService {
+  private readonly current = new BehaviorSubject<Link | null>(null);
+  readonly shortenData$ = this.current.asObservable();
 
-  API_ENDPOINT = '';
+  constructor(private http: HttpClient, private session: SessionService) {}
 
-  private _shortenData$ = new BehaviorSubject<any>(null);
-
-  shortenData$ =  this._shortenData$.asObservable();
-
-  headers = new HttpHeaders({'Content-Type': 'application/json'});
-
-  constructor(@Inject('API_URL') private API_URL:string,
-              private http: HttpClient,
-  ) {
-    this.API_ENDPOINT = this.API_URL + '/api/version1';
-   }
-
-  getLink(code: string | null | undefined ): Observable<ResponseLink> {
-    const apiEndpoint = this.API_ENDPOINT + `/shorten?code=${code}`;
-    return this.http.get<ResponseLink>(apiEndpoint, {headers: this.headers})
-      .pipe(
-        catchError( (error) => {
-          return of(error);
-        })
-      );
+  getLink(code: string | null): Observable<ResponseLink> {
+    return this.http.get<ResponseLink>(SHORTEN, { params: { code: code ?? '' } })
+      .pipe(catchError(() => this.failure('Link not found.')));
   }
 
-  createLink(data: {url: string}): Observable<ResponseLink> {
-    const apiEndpoint = this.API_ENDPOINT + '/shorten';
-    return this.http.post<ResponseLink>(apiEndpoint, data, {headers: this.headers})
-      .pipe( catchError( error => of(error)),
-        debounceTime(300), delay(1000));
+  createLink(data: { url: string }): Observable<ResponseLink> {
+    return this.http.post<ResponseLink>(SHORTEN, data).pipe(
+      catchError((error: HttpErrorResponse) => {
+        if ([HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden].includes(error.status)) {
+          this.session.restore();
+          return this.failure('Session expired. Please try again.');
+        }
+        return this.failure(error.status === HttpStatusCode.BadRequest
+          ? 'Enter a valid HTTP or HTTPS URL.' : 'Could not create the link. Please try again.');
+      })
+    );
   }
 
-  changeShortenData(data: any){
-    this._shortenData$.next(data);
+  changeShortenData(data: Link): void {
+    this.current.next(data);
+  }
+
+  private failure(message: string): Observable<ResponseLink> {
+    return of({ data: undefined, success: false, error: { error: message } });
   }
 }

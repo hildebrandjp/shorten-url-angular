@@ -1,3 +1,4 @@
+import { SessionService } from '../../services/session.service';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { faLink, faCircleExclamation } from '@fortawesome/free-solid-svg-icons';
@@ -20,6 +21,7 @@ import { selectLink } from 'src/app/store/link.selector';
 export class HomeComponent implements OnInit, OnDestroy {
 
   constructor(private spinner: NgxSpinnerService,
+    public session: SessionService,
     private router: Router,
     private store: Store,
     private appStore: Store<Appstate>,
@@ -41,9 +43,9 @@ export class HomeComponent implements OnInit, OnDestroy {
   link$ = this.store.pipe(select(selectLink));
 
   ngOnInit(): void {
+    this.session.restore();
     this.subscription2 = this.link$.subscribe({
       next: async ({data, error}) => {
-        console.log({data, error});
 
         if (error){
           const errorMessage = error.error;

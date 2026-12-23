@@ -1,7 +1,25 @@
 <app-layout>
   <div class="flex pt-[35vh]">
     <div class="shadow-xl sm:w-[350px] w-[90%] bg-white rounded-xl mx-auto">
-      <div class="p-5">
+      <form *ngIf="!session.account" class="p-5 flex flex-col gap-3"
+            (ngSubmit)="session.login(username.value, password.value); password.value = ''">
+        <h1 class="text-xl font-semibold">Sign in to shorten links</h1>
+        <label>Username
+          <input #username name="username" autocomplete="username" required
+                 class="border-2 rounded-xl p-2 w-full dark-text">
+        </label>
+        <label>Password
+          <input #password name="password" type="password" autocomplete="current-password" required
+                 class="border-2 rounded-xl p-2 w-full dark-text">
+        </label>
+        <p role="alert" *ngIf="session.message">{{session.message}}</p>
+        <button class="bg-primary text-white rounded p-2" [disabled]="session.pending">Sign in</button>
+      </form>
+      <div *ngIf="session.account as account" class="p-5">
+        <div class="flex justify-between mb-4">
+          <span>{{account.username}}</span>
+          <button (click)="session.logout()" [disabled]="session.pending">Sign out</button>
+        </div>
         <div class="">
           <div class="flex items-center">
             <fa-icon [icon]="faLink"></fa-icon>

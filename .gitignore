@@ -42,3 +42,7 @@ testem.log
 Thumbs.db
 
 .env
+/backend/target/
+
+# Local deployment credentials
+/secrets.txt
