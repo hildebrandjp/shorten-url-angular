@@ -63,6 +63,8 @@ jobs:
           }
           publish_image "$IMAGE_ROOT" .
           publish_image "$IMAGE_ROOT-api" backend
+          docker buildx imagetools inspect "$IMAGE_ROOT:sha-$GITHUB_SHA"
+          docker buildx imagetools inspect "$IMAGE_ROOT-api:sha-$GITHUB_SHA"
 
   deploy:
     needs: verify
