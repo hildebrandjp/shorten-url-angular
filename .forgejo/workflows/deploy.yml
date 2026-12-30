@@ -11,7 +11,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  DEPLOY_DIR: /docker/shorten-url-angular
   IMAGE_ROOT: git.hildebrandligtas.com/hildebrandapp/shorten-url-app
 
 jobs:
@@ -71,37 +70,23 @@ jobs:
     if: vars.DEPLOY_ENABLED == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.PUBLISH_IMAGES == 'true'
     runs-on: docker-node
     timeout-minutes: 15
+    container:
+      image: node:22-bookworm
     steps:
-      - uses: https://github.com/actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - name: Require pinned server identity
+      - name: Deploy the verified main revision
         env:
-          FINGERPRINT: ${{ secrets.VPS_FINGERPRINT }}
-        run: test -n "$FINGERPRINT"
-      - name: Stage release on VPS
-        uses: https://github.com/appleboy/scp-action@917f8b81dfc1ccd331fef9e2d61bdc6c8be94634 # v0.1.7
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          fingerprint: ${{ secrets.VPS_FINGERPRINT }}
-          source: compose.yaml,deploy.sh
-          target: ${{ env.DEPLOY_DIR }}/incoming/${{ github.sha }}
-      - name: Deploy and verify health
-        uses: https://github.com/appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1
-        env:
-          RELEASE_SHA: ${{ github.sha }}
-          RELEASE_ROOT: ${{ env.IMAGE_ROOT }}
-          RELEASE_DIR: ${{ env.DEPLOY_DIR }}
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          fingerprint: ${{ secrets.VPS_FINGERPRINT }}
-          command_timeout: 14m
-          envs: RELEASE_DIR,RELEASE_ROOT,RELEASE_SHA
-          script: |
-            set -eu
-            cd "$RELEASE_DIR"
-            sh "incoming/$RELEASE_SHA/deploy.sh" "$RELEASE_ROOT" "$RELEASE_SHA"
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_FINGERPRINT: ${{ secrets.VPS_FINGERPRINT }}
+        run: |
+          set -eu
+          umask 077
+          tmp=$(mktemp -d)
+          trap 'rm -f "$tmp/key" "$tmp/hosts"; rmdir "$tmp"' EXIT
+          printf '%s\n' "$VPS_SSH_KEY" > "$tmp/key"
+          ssh-keyscan -T 10 -t ed25519 "$VPS_HOST" > "$tmp/hosts"
+          test "$(ssh-keygen -lf "$tmp/hosts" -E sha256 | awk '{print $2}')" = "$VPS_FINGERPRINT"
+          ssh -F /dev/null -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$tmp/hosts" -o ConnectTimeout=15 \
+            -i "$tmp/key" "$VPS_USER@$VPS_HOST" "$GITHUB_SHA"

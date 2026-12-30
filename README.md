@@ -274,8 +274,8 @@ Configure these repository Actions secrets before enabling the corresponding ste
 | --- | --- |
 | `REGISTRY_TOKEN` | Forgejo token for yasexxx with write:package permission |
 | `VPS_HOST` | SSH hostname, using port 22 |
-| `VPS_USER` | Deployment user with Docker access and write access to the deployment directory |
-| `VPS_SSH_KEY` | Private key for the deployment user |
+| `VPS_USER` | VPS account with a forced command for the release key |
+| `VPS_SSH_KEY` | Dedicated Ed25519 private key for this workflow |
 | `VPS_FINGERPRINT` | Verified SHA256 fingerprint of the server SSH host key, including the `SHA256:` prefix |
 
 Images are published under `git.hildebrandligtas.com/hildebrandapp` as
@@ -287,13 +287,20 @@ the Ed25519 host key.
 
 ### Prepare the VPS once
 
-1. Install Docker with Compose v2 supporting `up --wait`, plus `flock` and
-   `tar`. Create `/docker/shorten-url-angular` owned by the deployment user.
-2. Follow [Production configuration](#production-configuration) to provision `.env` there. CI sets both image references in the
-   deployed manifest and leaves `.env` untouched.
-3. For private packages, run `docker login git.hildebrandligtas.com` as the deployment user
-   with a separate read-only package token. The publisher token stays in CI.
-4. Run the workflow on `main`. Check `docker compose ps` from the deployment
+1. The VPS hosts Forgejo and the application. Install Docker Compose with
+   `up --wait` support and `flock`. Create `/docker/shorten-url-angular` with
+   mode 700 and follow [Production configuration](#production-configuration).
+2. Install [receive-release.sh](docker/receive-release.sh) in that directory
+   with mode 700. Check the Forgejo container name and repository path when
+   moving servers. Install updates to this script separately on the VPS.
+3. Add the dedicated public key to the deployment account's `authorized_keys`
+   with the prefix `restrict,command="/docker/shorten-url-angular/receive-release.sh"`.
+   The receiver accepts only the current main SHA and reads both files from
+   the local Forgejo repository.
+4. From the deployment directory, run
+   `docker --config "$PWD/.docker" login git.hildebrandligtas.com` with a
+   separate read-only package token. The publisher token stays in CI.
+5. Run the workflow on `main`. Check `docker compose ps` from the deployment
    directory, then test sign-in and a public short link through HTTPS.
 
 ### Rollback
