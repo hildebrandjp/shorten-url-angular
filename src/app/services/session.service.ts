@@ -31,14 +31,14 @@ export class SessionService {
     });
   }
 
-  login(username: string, password: string): void {
+  login(username: string, password: string, onSuccess?: () => void): void {
     this.pending = true;
     this.message = '';
     this.http.get<void>(AUTH + '/csrf').pipe(
       switchMap(() => this.http.post<Account>(AUTH + '/login', { username, password })),
       finalize(() => this.pending = false)
     ).subscribe({
-      next: account => this.account = account,
+      next: account => { this.account = account; onSuccess?.(); },
       error: () => this.message = 'Sign-in failed. Check your credentials and try again.'
     });
   }

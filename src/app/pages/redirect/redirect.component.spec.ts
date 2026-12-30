@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
-import { provideMockStore } from '@ngrx/store/testing';
+import { LinkService } from '../../services/link.service';
+import { NEVER } from 'rxjs';
 
 import { RedirectComponent } from './redirect.component';
 
@@ -13,7 +14,7 @@ describe('RedirectComponent', () => {
       declarations: [ RedirectComponent ],
       imports: [RouterTestingModule],
       providers: [
-        provideMockStore({}),
+        {provide: LinkService, useValue: {getLink: () => NEVER}},
       ]
     })
     .compileComponents();

@@ -1,7 +1,6 @@
-<header class="bg-primary fixed">
-  <nav class="p-3">
-    <div class="ml-3">
-      <h1 class=" text-4xl poppins"><a (click)="reset()" [routerLink]="'/'" class="text-[#ffffff]">{{title}}</a></h1>
-    </div>
+<header>
+  <nav class="wrap">
+    <a class="brand" (click)="reset()" routerLink="/"><img src="assets/mark.svg" width="38" height="38" alt="">ShortURL</a>
+    <ng-content></ng-content>
   </nav>
 </header>

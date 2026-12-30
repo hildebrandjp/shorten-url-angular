@@ -1,6 +1,5 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { faLink, faWandMagicSparkles } from '@fortawesome/free-solid-svg-icons';
 import { select, Store } from '@ngrx/store';
 import { Subscription } from 'rxjs';
 import { resetLinkData } from 'src/app/store/link.action';
@@ -9,13 +8,10 @@ import { selectLink } from 'src/app/store/link.selector';
 @Component({
   selector: 'app-shorten',
   templateUrl: './shorten.component.html',
-  styleUrls: ['./shorten.component.scss']
 })
 export class ShortenComponent implements OnInit, OnDestroy {
 
 
-  faLink = faLink;
-  faSparkles = faWandMagicSparkles;
   shortUrl = '';
   longUrl = '';
   copyText = 'Copy';
@@ -44,9 +40,6 @@ export class ShortenComponent implements OnInit, OnDestroy {
     this.goHome();
   }
 
-  copy () {
-    this.copyText = 'Copied!';
-  }
 
   goHome () {
     this.store.dispatch(

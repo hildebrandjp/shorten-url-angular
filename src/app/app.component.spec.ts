@@ -20,16 +20,9 @@ describe('AppComponent', () => {
     expect(app).toBeTruthy();
   });
 
-  it(`should have as title 'shortening-service'`, () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app.title).toEqual('ShorteningURL.demo - A demo application for URL shortener.');
+  it('preserves the page title from the document', () => {
+    const title = document.title;
+    TestBed.createComponent(AppComponent).detectChanges();
+    expect(document.title).toBe(title);
   });
-
-  // it('should render title', () => {
-  //   const fixture = TestBed.createComponent(AppComponent);
-  //   fixture.detectChanges();
-  //   const compiled = fixture.nativeElement as HTMLElement;
-  //   expect(compiled.querySelector('h1 a')?.textContent).toContain('Shortening URL');
-  // });
 });
