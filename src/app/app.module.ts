@@ -1,3 +1,4 @@
+import { SignupComponent } from './pages/signup/signup.component';
 import { NgModule, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 
@@ -18,6 +19,7 @@ import { LinkEffect } from './store/link.effect';
   declarations: [
     AppComponent,
     HomeComponent,
+    SignupComponent,
   ],
   imports: [
     BrowserModule,

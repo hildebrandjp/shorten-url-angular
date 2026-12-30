@@ -1,0 +1,20 @@
+<app-layout>
+  <section class="signup">
+    <h1>Create your account</h1>
+    <form ngNativeValidate (ngSubmit)="register(username.value, password.value)">
+      <label>Username
+        <input #username name="username" autocomplete="username" required
+               pattern="[A-Za-z0-9_]{3,32}" maxlength="32" aria-describedby="username-help">
+        <small id="username-help">3–32 letters, numbers, or underscores.</small>
+      </label>
+      <label>Password
+        <input #password name="password" type="password" autocomplete="new-password"
+               required minlength="12" maxlength="72" aria-describedby="password-help">
+        <small id="password-help">Use at least 12 characters.</small>
+      </label>
+      <p *ngIf="message" role="alert">{{ message }}</p>
+      <button class="primary" [disabled]="pending">{{ pending ? 'Creating account…' : 'Create account' }}</button>
+    </form>
+    <p class="auth-switch">Already have an account? <a routerLink="/" fragment="signin">Sign in</a></p>
+  </section>
+</app-layout>

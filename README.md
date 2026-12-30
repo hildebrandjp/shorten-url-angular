@@ -10,10 +10,9 @@
 
 ## How it works
 
-A single operator signs in, pastes a long URL and copies a short link such as
-`https://sho.rt/4q1dgmcnaUlU`. Anyone with the link can open it without an
-account. This lets a team publish links from a domain it controls while
-keeping link creation private.
+Anyone can register at `/signup` and immediately create short links on your
+domain. Registration requires a unique username and password. The configured
+operator can still sign in. Anyone can open a short link without an account.
 
 - **Create** — Spring Boot validates the HTTP or HTTPS destination, generates a random case-sensitive code and stores the mapping in MySQL.
 - **Share** — Angular displays the original URL and a copy button for the short URL. The public address comes from `PUBLIC_URL`.
@@ -165,6 +164,7 @@ every POST. Angular handles this for same-origin relative requests.
 | Method | Path | Behavior |
 | --- | --- | --- |
 | GET | `/auth/csrf` | Issue the CSRF cookie |
+| POST | `/auth/signup` | Register a username (3–32 ASCII letters, digits or underscores) and password (12 characters minimum, 72 UTF-8 bytes maximum). Returns 201 with a session cookie or 409 for an unavailable username. |
 | POST | `/auth/login` | Accept JSON `username` and `password` and issue the session cookie |
 | GET | `/auth/session` | Return the signed-in username |
 | POST | `/auth/logout` | Revoke and clear the session cookie |
@@ -200,7 +200,7 @@ Compose reads `.env` from the project directory. Keep it out of version control.
 | Variable | Default or required value | Purpose |
 | --- | --- | --- |
 | `PUBLIC_URL` | Required | Browser-facing origin, without a path |
-| `OPERATOR_USERNAME` | `operator` | Account allowed to create links |
+| `OPERATOR_USERNAME` | `operator` | Reserved operator account |
 | `OPERATOR_PASSWORD_HASH` | Required | Single-quoted bcrypt hash |
 | `COOKIE_SECURE` | `true` | Set to `false` only for local HTTP |
 | `SESSION_LIFETIME` | `8h` | Maximum session duration |

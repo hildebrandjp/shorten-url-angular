@@ -1,7 +1,8 @@
 <app-header>
   <a href="#steps" (click)="$event.preventDefault(); steps.scrollIntoView()">How it works</a>
   <a href="#faq" (click)="$event.preventDefault(); faq.scrollIntoView()">FAQ</a>
-  <button class="outline-btn" *ngIf="!session.account" (click)="login.showModal()">Sign in</button>
+  <button *ngIf="!session.account" (click)="login.showModal()">Sign in</button>
+  <a class="outline-btn" *ngIf="!session.account" routerLink="/signup" (click)="saveDraft()">Sign up</a>
   <button class="outline-btn" *ngIf="session.account" [disabled]="session.pending" (click)="session.logout()">Sign out</button>
 </app-header>
 <main>
@@ -53,4 +54,5 @@
     <p role="alert" *ngIf="session.message">{{session.message}}</p>
     <button class="primary" [disabled]="session.pending">Sign in</button>
   </form>
+  <p class="auth-switch">New to ShortURL? <a routerLink="/signup" (click)="saveDraft()">Sign up</a></p>
 </dialog>

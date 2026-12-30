@@ -47,7 +47,9 @@ nav { min-height: 68px; gap: 24px; font-weight: 500; }
 .brand img { width: 32px; }
 nav a:hover, .result a { color: var(--color-accent); }
 .result a:hover { text-decoration: underline; }
-footer { border-top: var(--border); padding: 24px 0; }
+footer { border-top: var(--border); padding: 24px 0; text-align: center; }
+footer a { color: var(--color-accent); font-weight: 600; }
+footer a:hover { text-decoration: underline; }
 
 .primary, .outline-btn {
   display: inline-flex;
@@ -83,7 +85,7 @@ footer { border-top: var(--border); padding: 24px 0; }
 .hero h1 { font-size: clamp(44px, 6.5vw, 80px); letter-spacing: -.055em; margin: 20px 0; font-weight: 700; }
 .hero em { font-style: normal; color: var(--color-accent); }
 .hero p { font-size: clamp(16px, 1.5vw, 20px); }
-.bar, dialog, .result {
+.bar, dialog, .signup, .result {
   background: var(--color-surface);
   border: var(--border);
   border-radius: var(--panel-radius);
@@ -118,9 +120,9 @@ details { text-align: left; border-top: var(--border); padding: 20px 0; }
 summary { cursor: pointer; font-weight: 600; color: var(--color-text); }
 details[open] summary { margin-bottom: 12px; }
 
-dialog, .result { color: inherit; margin: auto; width: min(420px, calc(100% - 32px)); padding: 32px; }
+dialog, .signup, .result { color: inherit; margin: auto; width: min(420px, calc(100% - 32px)); padding: 32px; }
 dialog::backdrop { background: rgb(0 0 0 / 65%); }
-dialog h2 { font-size: 24px; }
+dialog h2, .signup h1 { font-size: 24px; }
 .close { position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; font-size: 24px; }
 label { display: block; margin: 20px 0; font-weight: 600; }
 label input {
@@ -134,7 +136,7 @@ label input {
   margin-top: 8px;
   font-weight: 400;
 }
-dialog .primary { width: 100%; }
+dialog .primary, .signup .primary { width: 100%; }
 .result { max-width: 560px; width: calc(100% - 32px); margin: var(--section-space) auto; }
 .result .primary { margin-right: var(--gap); }
 .result .sb-wrapper { background: var(--color-control); color: var(--color-text); border: var(--border); border-radius: var(--radius); }
@@ -164,8 +166,17 @@ main.status-page { min-height: 100vh; }
   .bar .primary { width: 100%; }
   .columns { display: grid; gap: 32px; }
   article + article { border: none; }
-  dialog, .result { padding: 28px 20px; }
+  dialog, .signup, .result { padding: 28px 20px; }
 }
-@media (max-width: 390px) {
+@media (max-width: 520px) {
   nav a[href="#steps"] { display: none; }
+}
+
+.signup { margin: var(--section-space) auto; }
+.signup small { display: block; margin-top: 4px; font-weight: 400; }
+.auth-switch { text-align: center; margin-top: 20px; font-size: 14px; }
+.auth-switch a { color: var(--color-accent); }
+.auth-switch a:hover { text-decoration: underline; }
+@media (max-width: 380px) {
+  nav a[href="#faq"] { display: none; }
 }

@@ -1,6 +1,6 @@
 import { SessionService } from '../../services/session.service';
-import { Component, ElementRef, ViewChild, OnDestroy, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
+import { AfterViewInit, Component, ElementRef, ViewChild, OnDestroy, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { faLink } from '@fortawesome/free-solid-svg-icons';
 import { select, Store } from '@ngrx/store';
 import { Subscription } from 'rxjs';
@@ -13,11 +13,12 @@ import { selectLink } from 'src/app/store/link.selector';
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.scss']
 })
-export class HomeComponent implements OnInit, OnDestroy {
+export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
 
   constructor(
     public session: SessionService,
     private router: Router,
+    private route: ActivatedRoute,
     private store: Store,
     private linkService: LinkService) { }
 
@@ -34,6 +35,8 @@ export class HomeComponent implements OnInit, OnDestroy {
   link$ = this.store.pipe(select(selectLink));
 
   ngOnInit(): void {
+    this.longUrl = this.linkService.draft;
+    this.linkService.draft = '';
     this.session.restore();
     this.subscription = this.link$.subscribe({
       next: async ({data, error}) => {
@@ -57,6 +60,16 @@ export class HomeComponent implements OnInit, OnDestroy {
         console.log(errors);
       }
     });
+  }
+
+  saveDraft(): void {
+    this.linkService.draft = this.longUrl;
+  }
+
+  ngAfterViewInit(): void {
+    if (this.route.snapshot.fragment === 'signin' && !this.session.account) {
+      this.login.nativeElement.showModal();
+    }
   }
 
   ngOnDestroy(): void {

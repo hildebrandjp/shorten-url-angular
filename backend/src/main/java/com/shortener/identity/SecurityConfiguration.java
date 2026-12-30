@@ -11,9 +11,8 @@ import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.User;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationProvider;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
@@ -26,11 +25,14 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 @Configuration(proxyBeanMethods = false)
 class SecurityConfiguration {
     @Bean
-    AuthenticationManager authenticationManager(SessionSettings settings) {
-        var operator = User.withUsername(settings.username())
-                .password(settings.passwordHash()).roles("OPERATOR").build();
-        var provider = new DaoAuthenticationProvider(new InMemoryUserDetailsManager(operator));
-        provider.setPasswordEncoder(new BCryptPasswordEncoder());
+    PasswordEncoder passwords() {
+        return new BCryptPasswordEncoder(12);
+    }
+
+    @Bean
+    AuthenticationManager authenticationManager(Accounts accounts, PasswordEncoder passwords) {
+        var provider = new DaoAuthenticationProvider(accounts);
+        provider.setPasswordEncoder(passwords);
         return new ProviderManager(provider);
     }
 
@@ -49,7 +51,7 @@ class SecurityConfiguration {
                 .authorizeHttpRequests(access -> access
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, Routes.SHORTEN, Routes.CSRF).permitAll()
-                        .requestMatchers(HttpMethod.POST, Routes.LOGIN).permitAll()
+                        .requestMatchers(HttpMethod.POST, Routes.LOGIN, Routes.SIGNUP).permitAll()
                         .requestMatchers(HttpMethod.GET, Routes.SESSION).authenticated()
                         .requestMatchers(HttpMethod.POST, Routes.SHORTEN, Routes.LOGOUT).authenticated()
                         .anyRequest().denyAll())
@@ -64,7 +66,7 @@ class SecurityConfiguration {
         var filter = new BearerTokenAuthenticationFilter(new ProviderManager(provider));
         filter.setAuthenticationEntryPoint(unauthorized);
         filter.setBearerTokenResolver(request -> switch (request.getRequestURI()) {
-            case Routes.LOGIN, Routes.CSRF -> null;
+            case Routes.LOGIN, Routes.SIGNUP, Routes.CSRF -> null;
             case Routes.SHORTEN -> HttpMethod.GET.matches(request.getMethod()) ? null : sessions.read(request);
             default -> sessions.read(request);
         });

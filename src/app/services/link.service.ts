@@ -9,6 +9,7 @@ const SHORTEN = API_ROOT + '/shorten';
 
 @Injectable({ providedIn: 'root' })
 export class LinkService {
+  draft = '';
   private readonly current = new BehaviorSubject<Link | null>(null);
   readonly shortenData$ = this.current.asObservable();
 

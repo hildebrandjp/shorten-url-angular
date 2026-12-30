@@ -75,4 +75,25 @@ class ApiIT {
         mvc.perform(get(Routes.SHORTEN).param("code", code).cookie(session)).andExpect(status().isOk());
         mvc.perform(submit(Routes.LOGIN, LOGIN, csrf).cookie(session)).andExpect(status().isOk());
     }
+
+    @Test
+    void publicSignupCreatesAReusableAccountAndSession() throws Exception {
+        var csrf = mvc.perform(get(Routes.CSRF)).andReturn().getResponse().getCookie("XSRF-TOKEN");
+        var body = LOGIN.replace("operator", "new_user");
+        mvc.perform(post(Routes.SIGNUP).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mvc.perform(submit(Routes.SIGNUP, LOGIN, csrf)).andExpect(status().isConflict());
+        mvc.perform(submit(Routes.SIGNUP, body.replace("test-password", "short"), csrf))
+                .andExpect(status().isBadRequest());
+        mvc.perform(submit(Routes.SIGNUP, body.replace("test-password", "é".repeat(40)), csrf))
+                .andExpect(status().isBadRequest());
+        var session = mvc.perform(submit(Routes.SIGNUP, body, csrf))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.username").value("new_user"))
+                .andReturn().getResponse().getCookie("SHORTENER_SESSION");
+        mvc.perform(submit(Routes.SHORTEN, LINK, csrf).cookie(session)).andExpect(status().isOk());
+        mvc.perform(submit(Routes.LOGOUT, "", csrf).cookie(session)).andExpect(status().isNoContent());
+        mvc.perform(submit(Routes.SIGNUP, body.replace("new_user", "NEW_USER"), csrf))
+                .andExpect(status().isConflict());
+        mvc.perform(submit(Routes.LOGIN, body, csrf)).andExpect(status().isOk());
+    }
 }

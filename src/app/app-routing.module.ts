@@ -1,3 +1,4 @@
+import { SignupComponent } from './pages/signup/signup.component';
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { HomeComponent } from './pages/home/home.component';
@@ -14,6 +15,7 @@ const routes: Routes = [
       link: LinkResolver,
     },
   },
+  { path: 'signup', component: SignupComponent },
   { path: ':id',
     loadChildren: () => import('./pages/redirect/redirect.module').then(m => m.RedirectModule),
   },

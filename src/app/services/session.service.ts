@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { finalize, switchMap } from 'rxjs';
+import { finalize, switchMap, tap } from 'rxjs';
 
 export const API_ROOT = '/api/version1';
 const AUTH = API_ROOT + '/auth';
@@ -16,6 +16,16 @@ export class SessionService {
   message = '';
 
   constructor(private http: HttpClient) {}
+
+  signup(username: string, password: string) {
+    return this.http.get<void>(AUTH + '/csrf').pipe(
+      switchMap(() => this.http.post<Account>(AUTH + '/signup', { username, password })),
+      tap(account => {
+        this.message = '';
+        this.account = account;
+      })
+    );
+  }
 
   restore(): void {
     this.pending = true;
