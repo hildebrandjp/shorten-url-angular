@@ -7,8 +7,8 @@
 <main>
   <section class="hero">
     <div class="wrap">
-      <div class="eyebrow"><span aria-hidden="true">✦</span> URL shortener</div>
-      <h1>Short links. <em>Big impact.<svg viewBox="0 0 360 21" aria-hidden="true"><path fill="currentColor" d="M2 19Q115 -10 356 9Q363 13 354 14Q150 6 5 21Z"/></svg></em></h1>
+      <div class="eyebrow">URL shortener</div>
+      <h1>Short links. <em>Big impact.</em></h1>
       <p>Turn long URLs into clean, memorable links you can share anywhere.</p>
       <form ngNativeValidate class="bar" (ngSubmit)="session.account ? submitUrl() : login.showModal()">
         <fa-icon [icon]="faLink" aria-hidden="true"></fa-icon>
@@ -23,7 +23,7 @@
     <h2>How it works</h2>
     <div class="columns">
       <article>
-        <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="6" width="20" height="23" rx="4"/><rect x="11" y="3" width="10" height="6" rx="2" fill="#efeaff"/><path d="M12 16h8m-8 6h5"/></svg>
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="6" width="20" height="23" rx="4"/><rect x="11" y="3" width="10" height="6" rx="2" fill="var(--color-surface)"/><path d="M12 16h8m-8 6h5"/></svg>
         <h3>Paste your link</h3><p>Copy a long URL from your browser and paste it into the field above.</p>
       </article>
       <article>

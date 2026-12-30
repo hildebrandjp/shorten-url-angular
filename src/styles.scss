@@ -1,86 +1,171 @@
-/* You can add global styles to this file, and also import other style files */
-
-// Importing tailwindcss packages
 @import 'tailwindcss/base';
 @import 'tailwindcss/components';
 @import 'tailwindcss/utilities';
-
 @import "node_modules/ngx-sharebuttons/themes/modern.scss";
 
-
-body {color:#19182e;font:16px/1.55 Arial,sans-serif}
-.wrap {width:min(1110px,91%);margin:auto}
-header,footer {border-color:#eeedf4;border-style:solid}
-header {border-bottom-width:1px}
-nav,.brand,.bar,.primary,.columns {display:flex;align-items:center}
-nav {height:82px;gap:36px;font-size:15px;font-weight:600}
-.brand {margin-right:auto;font-size:25px;letter-spacing:-1.25px;gap:10px;font-weight:750}
-nav a:hover,.result a {color:#6240df}
-.outline-btn,.primary {border-radius:12px;font-weight:bold;padding:10px 23px}
-.outline-btn {border:1px solid #d5d2e3}
-.outline-btn:hover {background:#f7f6ff}
-.primary {justify-content:center;gap:15px;background:#6841ed;color:white;height:58px;padding:0 26px}
-.primary:hover {background:#522bd6}
-.primary span {font:26px Arial}
-:focus-visible {outline:3px solid #947cf9;outline-offset:3px}
-.hero {background:radial-gradient(ellipse at 50% 100%,#ebe7ff,transparent 69%),linear-gradient(white,#f9f8ff);padding:90px 0 100px; text-align:center}
-.eyebrow {display:inline-flex;align-items:center;gap:7px;color:#5d36d7;background:#f2eeff;border-radius:40px;padding:5px 14px;font-size:14px;font-weight:600}
-.hero h1 {font-size:clamp(48px,7vw,92px);line-height:1.1;letter-spacing:-.07em;font-weight:bold;margin:22px 0 28px}
-em {display:inline-block;position:relative;font-family:Georgia,serif;color:#6841ed;letter-spacing:-.065em}
-em svg {position:absolute;width:96%;bottom:-7%;left:2%;color:#baa7ff}
-.hero p {font-size:clamp(17px,1.5vw,21px);color:#59586d}
-.bar {max-width:766px;margin:40px auto 16px;background:white;padding:10px;gap:16px;border-radius:20px;border:1px solid #ded9f4;box-shadow:0 12px 32px #38219212,0 0 0 6px #d4cbff40}
-.bar fa-icon {margin-left:15px;color:#736e88;font-size:21px}
-.bar input {flex:1;min-width:0;height:48px;font-size:17px}
-.bar input::placeholder {color:#767487}
-.bar:focus-within {border-color:#6841ed}
-.bar input:focus {outline:none}
-small {color:#656278;font-size:14px}
-.steps,.faq {padding:72px 0;text-align:center}
-h2,.result h1,.status-page h1 {font-size:clamp(30px,4vw,42px);font-weight:bold;letter-spacing:-.055em;line-height:1.2}
-.columns {align-items:start;margin-top:46px}
-article {flex:1;padding:0 32px}
-article + article {border-left:1px solid #eae8f3}
-article svg {margin:auto;width:62px;padding:15px;border-radius:18px;stroke:#6841ed;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;fill:none;background:#efeaff}
-article:nth-child(2) svg {stroke:#bd6313;background:#fff2d9}
-article:last-child svg {stroke:#078369;background:#dff8ef}
-h3,.share-title {font-size:21px;letter-spacing:-.04em;font-weight:bold;margin:16px 0 6px}
-article p,details {color:#605f72}
-.faq {max-width:740px}
-.faq h2 {margin-bottom:32px}
-details {text-align:left;border-top:1px solid #eae8f3;padding:20px 0}
-summary {cursor:pointer;font-weight:bold;color:#19182e}
-details[open] summary {margin-bottom:12px}
-footer {border-top-width:1px;padding:25px 0;color:#656278}
-dialog,.result {background:white;color:inherit;border-radius:22px;margin:auto;width:min(420px,92%);padding:36px;box-shadow:0 12px 60px #3623791a}
-dialog::backdrop {background:#18133480}
-dialog h2 {font-size:28px}
-.close {position:absolute;right:14px;top:6px;font-size:28px}
-label {display:block;margin:22px 0;font-weight:bold}
-label input {display:block;border:1px solid #d5d2e3;border-radius:10px;padding:12px;width:100%;margin-top:6px;font-weight:400}
-dialog .primary {width:100%}
-p[role=alert] {color:#ad213b;margin:12px 0;font-size:16px}
-.result {width:min(560px,92%);margin:8vh auto;border:1px solid #eeedf4}
-.result .primary {display:inline-flex;margin-right:20px}
-@media(max-width:720px){
- nav {height:70px;gap:14px;font-size:13px}
- .brand {font-size:20px;gap:6px}
- .brand img {width:30px}
- .outline-btn {padding:8px 12px}
- .hero {padding:60px 0}
- .hero h1 {font-size:clamp(48px,14vw,72px)}
- em {display:table;margin:auto}
- .bar {flex-wrap:wrap;gap:8px;margin-top:30px}
- .bar fa-icon {margin-left:6px}
- .bar .primary {width:100%;height:52px}
- .columns {display:grid;gap:36px}
- article + article {border:none}
- .steps,.faq {padding:44px 0}
- dialog,.result {padding:30px 20px}
+:root {
+  color-scheme: dark;
+  --color-app-bg: #0d1117;
+  --color-header: #010409;
+  --color-surface: #151b23;
+  --color-control: #212830;
+  --color-hover: #2a313c;
+  --color-border: #3d444d;
+  --color-text: #f0f6fc;
+  --color-muted: #a6b0bc;
+  --color-accent: #58a6ff;
+  --color-primary: #238636;
+  --color-primary-hover: #29903b;
+  --color-on-primary: #fff;
+  --color-danger: #ff7b72;
+  --border: 1px solid var(--color-border);
+  --radius: 6px;
+  --panel-radius: 12px;
+  --control-height: 44px;
+  --gap: 16px;
+  --section-space: clamp(40px, 6vw, 72px);
 }
-@media(max-width:390px){nav a[href="#steps"]{display:none}}
-.primary:disabled {opacity:.7;cursor:wait}
-.status-page {min-height:75vh;display:grid;justify-items:center;align-content:center;gap:18px;text-align:center;padding:24px;background:radial-gradient(ellipse at center,#f1edff,white 74%)}
-main.status-page {min-height:100vh}
-.status-page p {max-width:360px;color:#59586d}
-.status-page a {margin-top:10px}
+
+body {
+  background: var(--color-app-bg);
+  color: var(--color-text);
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.wrap { width: min(1088px, calc(100% - 32px)); margin: auto; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+p, small, details, footer { color: var(--color-muted); }
+small, footer, nav { font-size: 14px; }
+h1, h2, h3 { font-weight: 600; line-height: 1.2; letter-spacing: -.03em; }
+h1, h2 { font-size: clamp(26px, 3vw, 32px); }
+h3, .share-title { font-size: 20px; margin: 20px 0 8px; }
+p[role=alert] { color: var(--color-danger); margin: 12px 0; font-size: 16px; }
+
+header { background: var(--color-header); border-bottom: var(--border); }
+nav, .brand, .bar, .columns { display: flex; align-items: center; }
+nav { min-height: 68px; gap: 24px; font-weight: 500; }
+.brand { margin-right: auto; font-size: 22px; letter-spacing: -.04em; gap: 8px; font-weight: 600; }
+.brand img { width: 32px; }
+nav a:hover, .result a { color: var(--color-accent); }
+.result a:hover { text-decoration: underline; }
+footer { border-top: var(--border); padding: 24px 0; }
+
+.primary, .outline-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 var(--gap);
+  min-height: var(--control-height);
+  border-radius: var(--radius);
+  border: var(--border);
+  background: var(--color-control);
+  font-weight: 600;
+}
+.outline-btn:hover { background: var(--color-hover); }
+.primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: transparent;
+}
+.primary span { font-size: 20px; }
+.primary:hover { background: var(--color-primary-hover); }
+.primary:disabled { opacity: .7; cursor: wait; }
+
+.hero { padding: clamp(56px, 8vw, 104px) 0; text-align: center; border-bottom: var(--border); }
+.eyebrow {
+  display: inline-block;
+  color: var(--color-muted);
+  font: 14px/1.5 ui-monospace, monospace;
+  border: var(--border);
+  border-radius: 24px;
+  padding: 4px 12px;
+}
+.hero h1 { font-size: clamp(44px, 6.5vw, 80px); letter-spacing: -.055em; margin: 20px 0; font-weight: 700; }
+.hero em { font-style: normal; color: var(--color-accent); }
+.hero p { font-size: clamp(16px, 1.5vw, 20px); }
+.bar, dialog, .result {
+  background: var(--color-surface);
+  border: var(--border);
+  border-radius: var(--panel-radius);
+}
+.bar { max-width: 736px; margin: 32px auto 12px; padding: 12px; gap: 12px; }
+.bar fa-icon { color: var(--color-muted); margin-left: 8px; }
+.bar input { flex: 1; min-width: 0; background: transparent; min-height: var(--control-height); }
+input::placeholder { color: var(--color-muted); }
+.bar:focus-within { border-color: var(--color-accent); }
+.bar input:focus { outline: none; }
+
+.steps, .faq { padding: var(--section-space) 0; text-align: center; }
+.columns { align-items: start; margin-top: 40px; }
+article { flex: 1; padding: 0 28px; }
+article + article { border-left: var(--border); }
+article svg {
+  margin: auto;
+  width: 48px;
+  padding: 10px;
+  background: var(--color-surface);
+  border: var(--border);
+  border-radius: var(--panel-radius);
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: none;
+}
+.faq { max-width: 736px; }
+.faq h2 { margin-bottom: 32px; }
+details { text-align: left; border-top: var(--border); padding: 20px 0; }
+summary { cursor: pointer; font-weight: 600; color: var(--color-text); }
+details[open] summary { margin-bottom: 12px; }
+
+dialog, .result { color: inherit; margin: auto; width: min(420px, calc(100% - 32px)); padding: 32px; }
+dialog::backdrop { background: rgb(0 0 0 / 65%); }
+dialog h2 { font-size: 24px; }
+.close { position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; font-size: 24px; }
+label { display: block; margin: 20px 0; font-weight: 600; }
+label input {
+  display: block;
+  background: var(--color-app-bg);
+  border: var(--border);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  width: 100%;
+  min-height: var(--control-height);
+  margin-top: 8px;
+  font-weight: 400;
+}
+dialog .primary { width: 100%; }
+.result { max-width: 560px; width: calc(100% - 32px); margin: var(--section-space) auto; }
+.result .primary { margin-right: var(--gap); }
+.result .sb-wrapper { background: var(--color-control); color: var(--color-text); border: var(--border); border-radius: var(--radius); }
+.result .sb-wrapper:hover { background: var(--color-hover); }
+
+.status-page {
+  min-height: 75vh;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--gap);
+  text-align: center;
+  padding: 24px;
+}
+main.status-page { min-height: 100vh; }
+.status-page p { max-width: 360px; }
+.status-page a { margin-top: 8px; }
+
+@media (max-width: 720px) {
+  nav { min-height: 64px; gap: 12px; font-size: 13px; }
+  .brand { font-size: 18px; }
+  .brand img { width: 28px; }
+  .outline-btn { padding: 0 12px; }
+  .hero em { display: block; }
+  .bar { flex-wrap: wrap; gap: 8px; }
+  .bar fa-icon { margin-left: 4px; }
+  .bar .primary { width: 100%; }
+  .columns { display: grid; gap: 32px; }
+  article + article { border: none; }
+  dialog, .result { padding: 28px 20px; }
+}
+@media (max-width: 390px) {
+  nav a[href="#steps"] { display: none; }
+}
