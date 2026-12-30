@@ -231,9 +231,17 @@ IDs live in memory, so run one API replica.
 Prepare a **separate production `.env`** from [compose.env.example](compose.env.example).
 Restrict it with `chmod 600 .env`.
 
-1. Set `PUBLIC_URL` to your HTTPS origin, for example `https://sho.rt`. Keep
-   `COOKIE_SECURE=true`. Proxy the entire origin to `127.0.0.1:8080`, preserving
-   paths and cookies. Nginx routes `/api/` to Spring internally.
+1. Use `PUBLIC_URL=https://shorturl.hildebrandligtas.com`, `COOKIE_SECURE=true`,
+   `SHORTEN_BIND=127.0.0.1` and `SHORTEN_PORT=8092`. Point the subdomain at
+   the VPS and add this site to Caddy. Nginx listens on port 8080 inside
+   the container and routes `/api/` to Spring.
+
+   ```caddyfile
+   shorturl.hildebrandligtas.com {
+       encode gzip zstd
+       reverse_proxy 127.0.0.1:8092
+   }
+   ```
 2. Choose an operator password of at most 72 UTF-8 bytes. Run
    `docker run --rm -it httpd:2.4-alpine htpasswd -nBC 12 operator`.
    Paste only the hash after the colon into `OPERATOR_PASSWORD_HASH`, keeping
@@ -281,8 +289,7 @@ the Ed25519 host key.
 
 1. Install Docker with Compose v2 supporting `up --wait`, plus `flock` and
    `tar`. Create `/docker/shorten-url-angular` owned by the deployment user.
-2. Follow [Production configuration](#production-configuration) to provision `.env` there. Use a unique
-   loopback port if 8080 is occupied. CI sets both image references in the
+2. Follow [Production configuration](#production-configuration) to provision `.env` there. CI sets both image references in the
    deployed manifest and leaves `.env` untouched.
 3. For private packages, run `docker login git.hildebrandligtas.com` as the deployment user
    with a separate read-only package token. The publisher token stays in CI.
